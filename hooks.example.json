@@ -1,0 +1,52 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "curl.exe", "args": ["-s", "-o", "NUL", "--max-time", "1", "--connect-timeout", "1", "http://claude-light.local/idle"], "timeout": 2, "onFailure": "continue" }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "curl.exe", "args": ["-s", "-o", "NUL", "--max-time", "1", "--connect-timeout", "1", "http://claude-light.local/working"], "timeout": 2, "onFailure": "continue" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "curl.exe", "args": ["-s", "-o", "NUL", "--max-time", "1", "--connect-timeout", "1", "http://claude-light.local/working"], "timeout": 2, "onFailure": "continue" }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          { "type": "command", "command": "curl.exe", "args": ["-s", "-o", "NUL", "--max-time", "1", "--connect-timeout", "1", "http://claude-light.local/permission"], "timeout": 2, "onFailure": "continue" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "curl.exe", "args": ["-s", "-o", "NUL", "--max-time", "1", "--connect-timeout", "1", "http://claude-light.local/idle"], "timeout": 2, "onFailure": "continue" }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "",
+        "hooks": [
+          { "type": "command", "command": "curl.exe", "args": ["-s", "-o", "NUL", "--max-time", "1", "--connect-timeout", "1", "http://claude-light.local/off"], "timeout": 2, "onFailure": "continue" }
+        ]
+      }
+    ]
+  }
+}
