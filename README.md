@@ -16,7 +16,7 @@ Only one LED is ever lit.
 Claude Code fires a [hook](https://code.claude.com/docs/en/hooks) on each lifecycle event. The hook makes a one-second, fire-and-forget HTTP request to an ESP32 on your Wi-Fi, and the ESP32 lights the matching LED. The ESP32 just exposes URLs and drives LEDs — it has no idea what's calling it, so the same device works with any tool that can hit an HTTP endpoint.
 
 ```
-Claude Code event ─► hook runs curl.exe ─► Wi-Fi/HTTP ─► ESP32 web server ─► LED
+Claude Code event ──► hook runs curl.exe ──► Wi-Fi/HTTP ──► ESP32 web server ──► LED
 ```
 
 | Claude Code event | Endpoint | Light |
@@ -69,6 +69,15 @@ Pins are `#define`d at the top of the sketch if you rewire.
    ```
 4. *Tools → Board* → **ESP32 Dev Module**, select the COM port, and **Upload**.
 5. Open *Serial Monitor* at **115200 baud**. You'll see the boot self-test (red → yellow → green), the assigned IP, and `http://claude-light.local` once connected. Note the IP in case `.local` doesn't resolve on your network.
+
+### Static IP (optional)
+
+By default the device uses DHCP, so the router picks its IP. On Windows, `.local` (mDNS) names often don't resolve, so it's common to point the hooks at the IP directly — and a fixed IP keeps that from breaking on reboot. Two ways to fix the IP:
+
+- **Router DHCP reservation** (recommended, no code change): bind the ESP32's MAC to an IP in your router's admin page.
+- **Static IP in firmware**: uncomment the `STATIC_IP` / `GATEWAY` / `SUBNET` / `DNS_SERVER` block near the top of the sketch and the `WiFi.config(...)` line in `connectWifi()`. Match the values to your network (gateway is usually your router, e.g. `192.168.0.1`) and pick an address that's free / outside the DHCP pool to avoid conflicts.
+
+If you use a fixed IP, set the hook URLs to `http://<that-ip>/...` instead of `claude-light.local`.
 
 ### Endpoints
 

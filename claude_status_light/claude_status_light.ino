@@ -33,6 +33,16 @@
 const char* WIFI_SSID     = "YOUR_WIFI_SSID";       // your 2.4 GHz network name (may contain spaces)
 const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";   // your Wi-Fi password
 
+// ---------- Optional: static IP ----------
+// By default the device uses DHCP (the router assigns the IP). To pin a fixed
+// address, uncomment this block AND the WiFi.config(...) line in connectWifi().
+// Match the values to your network: gateway is usually your router (e.g.
+// 192.168.0.1), and the IP must be free / outside the router's DHCP pool.
+// IPAddress STATIC_IP (192, 168, 0, 200);
+// IPAddress GATEWAY   (192, 168, 0, 1);
+// IPAddress SUBNET    (255, 255, 255, 0);
+// IPAddress DNS_SERVER(192, 168, 0, 1);
+
 // ---------- mDNS hostname -> http://claude-light.local ----------
 const char* MDNS_HOSTNAME = "claude-light";
 
@@ -106,6 +116,8 @@ void connectWifi() {
   Serial.print(WIFI_SSID);
   Serial.println("\" ...");
   WiFi.mode(WIFI_STA);
+  // Static IP (optional): uncomment with the block near the top of the file.
+  // WiFi.config(STATIC_IP, GATEWAY, SUBNET, DNS_SERVER);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
