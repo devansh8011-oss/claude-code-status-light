@@ -1,15 +1,24 @@
 /*
- * Claude Code Status Light
- * ------------------------
- * ESP32 DevKit (30-pin) + 3 LEDs (red / yellow / green), each via a 220 ohm
- * resistor to GND. Shows Claude Code's state over your local Wi-Fi:
+ * Claude Code Status Light - WS2812 LED strip build (main)
+ * ------------------------------------------------------------------
+ * ESP32 DevKit (30-pin) + a WS2812 / NeoPixel addressable LED strip.
+ * Shows Claude Code's state over your local Wi-Fi:
  *
  *   GREEN solid    -> session open, Claude idle/finished (waiting for you)   /idle
  *   YELLOW solid   -> Claude working, nothing needed                         /working
  *   RED fast blink -> Claude waiting for your permission (most important)    /permission
  *   ALL OFF        -> no Claude Code session running                         /off
  *
- * Only one LED is ever on at a time.
+ * Only one pixel is ever lit at a time.
+ *
+ * STRIP MAPPING -- adjust these to match your own strip:
+ *   NUM_PIXELS  = how many pixels your strip physically has.
+ *   PIX_GREEN / PIX_YELLOW / PIX_RED = which pixel index shows each color.
+ *   Any pixel not listed stays dark. Data feeds in from pixel index 0, so if
+ *   the wrong end lights up, flip your indices. If red/green look swapped,
+ *   change NEO_GRB to NEO_RGB below.
+ * The defaults below are a 5-pixel strip using the middle three (top and
+ * bottom pixels left dark) -- change them freely for your build.
  *
  * HTTP endpoints (plain GET):
  *   /idle /working /permission /off   -> set state
@@ -17,17 +26,25 @@
  *
  * Reachable at http://claude-light.local (mDNS) or http://<device-ip>.
  *
+ * Requires the "Adafruit NeoPixel" library (Arduino Library Manager).
  * Board: "ESP32 Dev Module" (Arduino IDE, ESP32 core by Espressif).
  */
 
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
+#include <Adafruit_NeoPixel.h>
 
-// ---------- Pin configuration (change here if you rewire) ----------
-#define PIN_RED     25
-#define PIN_YELLOW  26
-#define PIN_GREEN   27
+// ---------- LED strip configuration (change to match your strip) ----------
+#define PIN_DATA   13     // WS2812 data-in GPIO
+#define NUM_PIXELS 5      // physical pixels on the strip
+#define BRIGHTNESS 60     // 0-255
+
+#define PIX_GREEN  1      // idle
+#define PIX_YELLOW 2      // working
+#define PIX_RED    3      // permission
+
+Adafruit_NeoPixel strip(NUM_PIXELS, PIN_DATA, NEO_GRB + NEO_KHZ800);
 
 // ---------- Wi-Fi credentials (2.4 GHz network) ----------
 const char* WIFI_SSID     = "YOUR_WIFI_SSID";       // your 2.4 GHz network name (may contain spaces)
@@ -64,12 +81,14 @@ unsigned long lastWifiCheck = 0;
 const unsigned long WIFI_CHECK_INTERVAL_MS = 5000;
 
 // ---------- LED helpers ----------
-// Drives all three LEDs at once. LEDs are active-HIGH (anode via resistor to pin,
-// cathode to GND is the usual wiring; here pin HIGH = lit).
+// Drives the three status pixels. Clears the whole strip first, so any unused
+// pixels stay off and only the requested color is lit.
 void setLeds(bool red, bool yellow, bool green) {
-  digitalWrite(PIN_RED,    red    ? HIGH : LOW);
-  digitalWrite(PIN_YELLOW, yellow ? HIGH : LOW);
-  digitalWrite(PIN_GREEN,  green  ? HIGH : LOW);
+  strip.clear();
+  if (green)  strip.setPixelColor(PIX_GREEN,  strip.Color(0,   255, 0));
+  if (yellow) strip.setPixelColor(PIX_YELLOW, strip.Color(255, 160, 0));
+  if (red)    strip.setPixelColor(PIX_RED,    strip.Color(255, 0,   0));
+  strip.show();
 }
 
 const char* stateName(State s) {
@@ -81,7 +100,7 @@ const char* stateName(State s) {
   }
 }
 
-// Applies the solid-LED part of a state immediately. The blinking for
+// Applies the solid part of a state immediately. The blinking for
 // STATE_PERMISSION is handled in loop() so the web server stays responsive.
 void setState(State s) {
   currentState = s;
@@ -89,7 +108,6 @@ void setState(State s) {
     case STATE_IDLE:       setLeds(false, false, true);  break;  // green
     case STATE_WORKING:    setLeds(false, true,  false); break;  // yellow
     case STATE_PERMISSION:                                        // red blink
-      // Start the blink cycle immediately in the "on" phase.
       redBlinkOn = true;
       lastBlinkToggle = millis();
       setLeds(true, false, false);
@@ -148,7 +166,7 @@ void startMDNS() {
   }
 }
 
-// ---------- Boot test sequence: red -> yellow -> green -> off ----------
+// ---------- Boot test: red -> yellow -> green -> off ----------
 void bootTest() {
   setLeds(true,  false, false); delay(300);
   setLeds(false, true,  false); delay(300);
@@ -162,9 +180,10 @@ void setup() {
   Serial.println();
   Serial.println("[boot] Claude Code status light starting");
 
-  pinMode(PIN_RED, OUTPUT);
-  pinMode(PIN_YELLOW, OUTPUT);
-  pinMode(PIN_GREEN, OUTPUT);
+  strip.begin();
+  strip.setBrightness(BRIGHTNESS);
+  strip.clear();
+  strip.show();
 
   bootTest();                 // quick red/yellow/green self-test, then off
   setState(STATE_OFF);        // start dark (no session yet)
@@ -192,7 +211,8 @@ void loop() {
     if (now - lastBlinkToggle >= BLINK_INTERVAL_MS) {
       lastBlinkToggle = now;
       redBlinkOn = !redBlinkOn;
-      digitalWrite(PIN_RED, redBlinkOn ? HIGH : LOW);
+      strip.setPixelColor(PIX_RED, redBlinkOn ? strip.Color(255, 0, 0) : 0);
+      strip.show();
     }
   }
 
